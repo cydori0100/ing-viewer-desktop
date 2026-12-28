@@ -1979,6 +1979,9 @@
 
   function initTauriBridge() {
     if (!isTauriShell()) return;
+    // 앱이 주입하는 원격 브릿지(initialization_script)와 중복 등록 방지
+    if (window.__ING_TAURI_REMOTE_BRIDGE__) return;
+    window.__ING_TAURI_REMOTE_BRIDGE__ = true;
 
     // 1) 이미 열린 창에 다른 파일을 더블클릭 → Rust 가 emit('ing-open-file', payload)
     // 2) 앱 시작 시 더블클릭으로 넘어온 초기 파일 → invoke('take_pending_files')

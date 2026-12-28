@@ -1,6 +1,14 @@
 {
   "identifier": "default",
-  "description": "잉뷰어 메인 창 기본 권한 (코어 이벤트 listen 등)",
+  "description": "잉뷰어 메인 창 권한 — 로컬(오프라인 폴백)과 원격(https://viewer.cydori.kr) 페이지 모두에서 core 이벤트와 앱 커맨드 허용",
+  "local": true,
+  "remote": {
+    "urls": ["https://viewer.cydori.kr/*"]
+  },
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    "allow-take-pending-files",
+    "allow-open-external"
+  ]
 }
