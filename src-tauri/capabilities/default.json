@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "잉뷰어 메인 창 기본 권한 (코어 이벤트 listen 등)",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

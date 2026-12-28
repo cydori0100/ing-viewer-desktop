@@ -1,0 +1,29 @@
+[package]
+name = "ing-viewer"
+version = "1.0.0"
+description = "잉뷰어(문서뷰어) — 한글(.hwpx) · 엑셀(.xlsx/.xls/.csv) · 파워포인트(.pptx) · 워드(.docx) · PDF · 이미지를 오프라인에서 여는 초경량 데스크톱 문서 뷰어"
+authors = ["잉컨설팅"]
+edition = "2021"
+license = "UNLICENSED"
+publish = false
+
+[lib]
+name = "ing_viewer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

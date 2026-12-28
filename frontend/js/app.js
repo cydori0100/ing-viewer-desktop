@@ -1808,6 +1808,8 @@
   function detectInAppKind(ua) {
     const s = String(ua || '');
     const low = s.toLowerCase();
+    // 데스크톱 앱(잉뷰어 Tauri/Electron)은 인앱 브라우저가 아니다 → 카카오톡 안내·리다이렉트 절대 실행 안 함
+    if (isTauriShell() || (window.ingDesktop && window.ingDesktop.isDesktop)) return null;
     // 피클 미니앱 웹뷰(피클 앱)는 절대 대상이 아니다
     if (low.indexOf('pickle') !== -1) return null;
     if (low.indexOf('kakaotalk') !== -1) return 'kakaotalk';
@@ -1922,6 +1924,93 @@
     inApp.showBanner = function () { showBanner(true); };
   }
 
+  /* ---------- 데스크톱 앱(잉뷰어 Tauri v2) 브릿지 ---------- */
+  // window.__TAURI__ 는 데스크톱 앱(withGlobalTauri)에서만 존재한다. (웹 버전에는 없음)
+  function isTauriShell() {
+    return !!(window.__TAURI__ || (typeof window.__TAURI_INTERNALS__ !== 'undefined' && window.__TAURI_INTERNALS__));
+  }
+
+  function tauriInvoke(cmd, args) {
+    const T = window.__TAURI__ || {};
+    if (T.core && typeof T.core.invoke === 'function') return T.core.invoke(cmd, args);
+    if (typeof T.invoke === 'function') return T.invoke(cmd, args);
+    return Promise.reject(new Error('Tauri invoke API를 찾을 수 없습니다.'));
+  }
+
+  function tauriListen(eventName, handler) {
+    const T = window.__TAURI__ || {};
+    if (T.event && typeof T.event.listen === 'function') return T.event.listen(eventName, handler);
+    return Promise.reject(new Error('Tauri event API를 찾을 수 없습니다.'));
+  }
+
+  function base64ToBytes(b64) {
+    const bin = atob(String(b64 || ''));
+    const len = bin.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  function tauriPayloadToFile(payload) {
+    if (!payload || !payload.name || typeof payload.data_base64 !== 'string') return null;
+    const bytes = base64ToBytes(payload.data_base64);
+    return new File([bytes], payload.name, { lastModified: Date.now() });
+  }
+
+  // 여러 파일이 한꺼번에 넘어와도 순서대로 하나씩 새 탭으로 열리도록 직렬 큐로 처리
+  let tauriOpenChain = Promise.resolve();
+  function openTauriPayloads(list) {
+    const items = Array.isArray(list) ? list : (list ? [list] : []);
+    items.forEach(function (payload) {
+      tauriOpenChain = tauriOpenChain.then(function () {
+        try {
+          const file = tauriPayloadToFile(payload);
+          if (!file) return null;
+          return Promise.resolve(openFile(file)).catch(function (err) {
+            console.warn('[잉뷰어] 앱 파일 열기 실패:', (err && err.message) || err);
+          });
+        } catch (err) {
+          console.warn('[잉뷰어] 앱 파일 열기 실패:', (err && err.message) || err);
+          return null;
+        }
+      });
+    });
+  }
+
+  function initTauriBridge() {
+    if (!isTauriShell()) return;
+
+    // 1) 이미 열린 창에 다른 파일을 더블클릭 → Rust 가 emit('ing-open-file', payload)
+    // 2) 앱 시작 시 더블클릭으로 넘어온 초기 파일 → invoke('take_pending_files')
+    //    (리스너를 먼저 등록한 뒤 대기분을 가져가므로 그 사이에 들어온 파일도 놓치지 않음)
+    const startPending = function () {
+      tauriInvoke('take_pending_files').then(function (list) {
+        if (list && list.length) openTauriPayloads(list);
+      }).catch(function (err) {
+        console.warn('[잉뷰어] 대기 파일 확인 실패:', (err && err.message) || err);
+      });
+    };
+
+    tauriListen('ing-open-file', function (event) {
+      const payload = event && event.payload !== undefined ? event.payload : event;
+      if (payload) openTauriPayloads(payload);
+    }).then(startPending).catch(startPending);
+
+    // 외부 링크(https://cydori.kr 등)는 앱 안이 아니라 기본 브라우저로 열기
+    document.addEventListener('click', function (e) {
+      const target = e.target;
+      const a = target && target.closest ? target.closest('a[href]') : null;
+      if (!a) return;
+      const href = a.getAttribute('href') || '';
+      if (/^https?:\/\//i.test(href)) {
+        e.preventDefault();
+        tauriInvoke('open_external', { url: href }).catch(function (err) {
+          console.warn('[잉뷰어] 외부 링크 열기 실패:', (err && err.message) || err);
+        });
+      }
+    }, true);
+  }
+
   /* ---------- 초기화 ---------- */
   function init() {
     setupInAppGuide();
@@ -1933,23 +2022,7 @@
     setSheetCollapsed(isMobileSheet());
   }
   init();
-
-  /* ---------- 데스크톱 앱(ING Viewer Electron) 브릿지 ---------- */
-  // window.ingDesktop 은 데스크톱 앱의 preload.js 에서만 노출됩니다. (웹 버전에는 없음)
-  if (window.ingDesktop && typeof window.ingDesktop.onOpenFile === 'function') {
-    window.ingDesktop.onOpenFile(function (payload) {
-      if (!payload || !payload.name || !payload.buffer) return;
-      try {
-        var bytes = payload.buffer instanceof Uint8Array ? payload.buffer : new Uint8Array(payload.buffer);
-        var file = new File([bytes], payload.name, { type: payload.mime || '', lastModified: Date.now() });
-        openFile(file);
-      } catch (err) {
-        console.warn('[잉뷰어] 데스크톱 파일 열기 실패:', (err && err.message) || err);
-      }
-    });
-    // 렌더러 준비 완료 신호 → 연결된 파일(더블클릭) 대기분을 받기 시작
-    if (typeof window.ingDesktop.ready === 'function') window.ingDesktop.ready();
-  }
+  initTauriBridge();
 
   // 테스트/디버깅용 노출
   window.INGApp = {

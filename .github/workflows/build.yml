@@ -1,15 +1,21 @@
-name: Build ING Viewer Desktop
+name: Build ING Viewer (Tauri v2)
 
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  CI: true
+
 jobs:
   build-windows:
-    name: Windows (.exe installer)
+    name: Windows (.exe NSIS installer)
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -19,26 +25,37 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install dependencies
-        run: npm install
+      - name: Setup Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Build Windows NSIS installer
-        run: npx electron-builder --win --publish never
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
 
-      - name: Upload Windows artifact
+      - name: Install Tauri CLI
+        run: npm install --no-audit --no-fund
+
+      - name: Build Tauri app (NSIS .exe)
+        run: npx tauri build --bundles nsis
+
+      - name: List bundle output
+        shell: bash
+        run: |
+          ls -la src-tauri/target/release/bundle/nsis
+
+      - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: ing-viewer-windows
-          path: dist/*.exe
+          name: ing-viewer-tauri-windows
+          path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
           retention-days: 30
 
   build-mac:
-    name: macOS (.dmg installer, universal)
+    name: macOS (.dmg universal)
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -48,18 +65,32 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install dependencies
-        run: npm install
+      - name: Setup Rust (universal: arm64 + x86_64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
-      - name: Build macOS DMG (universal, unsigned)
-        run: npx electron-builder --mac --publish never
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+          key: macos-universal
 
-      - name: Upload macOS artifact
+      - name: Install Tauri CLI
+        run: npm install --no-audit --no-fund
+
+      - name: Build Tauri app (universal .dmg)
+        run: npx tauri build --target universal-apple-darwin --bundles dmg
+
+      - name: List bundle output
+        run: |
+          ls -la src-tauri/target/universal-apple-darwin/release/bundle/dmg
+          ls -la src-tauri/target/universal-apple-darwin/release/bundle/macos
+
+      - name: Upload macOS dmg
         uses: actions/upload-artifact@v4
         with:
-          name: ing-viewer-mac
-          path: dist/*.dmg
+          name: ing-viewer-tauri-mac
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
           retention-days: 30

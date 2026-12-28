@@ -1,0 +1,95 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "잉뷰어(문서뷰어)",
+  "mainBinaryName": "ing-viewer",
+  "version": "1.0.0",
+  "identifier": "kr.cydori.ingviewer",
+  "build": {
+    "frontendDist": "../frontend"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "잉뷰어(문서뷰어)",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 900,
+        "minHeight": 640,
+        "center": true,
+        "resizable": true,
+        "fullscreen": false,
+        "visible": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "잉컨설팅",
+    "homepage": "https://cydori.kr",
+    "copyright": "Copyright © 2026 잉컨설팅",
+    "category": "Productivity",
+    "shortDescription": "오프라인 통합 문서 뷰어 · 서명",
+    "longDescription": "잉뷰어(문서뷰어) — 한글(.hwpx) · 엑셀(.xlsx/.xls/.csv) · 파워포인트(.pptx) · 워드(.docx) · PDF · 이미지를 로그인 없이 오프라인에서 바로 열고, 문서 위에 서명을 얹어 PDF·이미지로 저장하는 초경량 데스크톱 앱입니다. 모든 처리는 PC 안에서만 이루어지며 파일이 서버로 전송되지 않습니다.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["xlsx", "xls", "csv"],
+        "name": "Excel Spreadsheet",
+        "description": "엑셀 스프레드시트 (잉뷰어)",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["docx"],
+        "name": "Word Document",
+        "description": "워드 문서 (잉뷰어)",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["pptx"],
+        "name": "PowerPoint Presentation",
+        "description": "파워포인트 프레젠테이션 (잉뷰어)",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["pdf"],
+        "name": "PDF Document",
+        "description": "PDF 문서 (잉뷰어)",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["hwpx"],
+        "name": "HWPX Document",
+        "description": "한글 문서 (잉뷰어)",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["png", "jpg", "jpeg", "webp", "gif", "bmp"],
+        "name": "Image",
+        "description": "이미지 (잉뷰어)",
+        "role": "Viewer"
+      }
+    ],
+    "windows": {
+      "nsis": {
+        "languages": ["Korean", "English"],
+        "displayLanguageSelector": false,
+        "installMode": "currentUser"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    }
+  }
+}
