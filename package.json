@@ -1,0 +1,105 @@
+{
+  "name": "ing-viewer",
+  "productName": "ING Viewer",
+  "version": "1.0.0",
+  "description": "잉뷰어 (ING Viewer) — 한글(.hwpx) · 엑셀(.xlsx/.xls/.csv) · 파워포인트(.pptx) · 워드(.docx) · PDF · 이미지를 오프라인에서 바로 여는 통합 문서 뷰어 및 서명 데스크톱 앱",
+  "author": "잉컨설팅 <cydori0100@gmail.com>",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "kr.cydori.ingviewer",
+    "productName": "ING Viewer",
+    "copyright": "Copyright © 2026 잉컨설팅",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "build/**/*"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["xlsx", "xls", "csv"],
+        "name": "Excel Spreadsheet",
+        "description": "엑셀 스프레드시트 (ING Viewer)",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["docx"],
+        "name": "Word Document",
+        "description": "워드 문서 (ING Viewer)",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["pptx"],
+        "name": "PowerPoint Presentation",
+        "description": "파워포인트 프레젠테이션 (ING Viewer)",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["pdf"],
+        "name": "PDF Document",
+        "description": "PDF 문서 (ING Viewer)",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["hwpx"],
+        "name": "HWPX Document",
+        "description": "한글 문서 (ING Viewer)",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["png", "jpg", "jpeg", "webp", "gif", "bmp"],
+        "name": "Image",
+        "description": "이미지 (ING Viewer)",
+        "role": "Viewer"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerLanguages": ["ko_KR", "en_US"],
+      "artifactName": "ING-Viewer-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["universal"]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "artifactName": "ING-Viewer-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "ING Viewer ${version}",
+      "artifactName": "ING-Viewer-${version}-${arch}.${ext}"
+    }
+  }
+}
