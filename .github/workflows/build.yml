@@ -53,9 +53,13 @@ jobs:
           retention-days: 30
 
   build-mac:
-    name: macOS (.dmg universal)
-    runs-on: macos-latest
+    name: macOS .dmg universal (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15-intel, macos-26]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -90,7 +94,7 @@ jobs:
       - name: Upload macOS dmg
         uses: actions/upload-artifact@v4
         with:
-          name: ing-viewer-tauri-mac
+          name: ing-viewer-tauri-mac-${{ matrix.os }}
           path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
           retention-days: 30
